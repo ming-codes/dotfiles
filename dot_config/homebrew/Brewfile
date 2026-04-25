@@ -22,6 +22,8 @@ brew "yazi"
 brew "starship"
 brew "lazygit"
 
+brew "font-jetbrains-maple-mono-nf"
+
 # managers
 brew "mise"
 brew "skillshare"
