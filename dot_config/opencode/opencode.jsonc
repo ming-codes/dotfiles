@@ -1,60 +1,46 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "autoupdate": false,
-  "plugin": [
+  "update": "disable",
+  "plugins": [
     "@tarquinen/opencode-dcp@latest",
     "@mohak34/opencode-notifier@latest",
-    "@franlol/opencode-md-table-formatter",
-    "opencode-background-agents",
-    "opencode-wakelock",
-    "opencode-pty"
+    "opencode-wakelock"
   ],
-  "permission": {
-    "external_directory": {
-      "~/*": "ask",
-      "~/.config/**": "allow",
-      "~/.local/**": "allow",
-      "~/.opencode/**": "allow",
-      "~/.agent-browser/tmp/**": "allow",
-      "~/Workspace/**": "allow",
-      "~/Sandbox/**": "allow",
-      "~/Screenshots/**": "allow",
-      "/tmp/**": "allow"
-    }
-  },
-  "agent": {
-    "plan": {
-      "color": "accent"
-    },
-    "build": {
-      "color": "primary"
-    },
-    "compaction": {},
-    "explore": {},
-    "general": {},
-    "summary": {},
-    "title": {}
+  "permissions": [
+    { "action": "external_directory", "resource": "~/*", "effect": "ask" },
+    { "action": "external_directory", "resource": "~/.config/**", "effect": "allow" },
+    { "action": "external_directory", "resource": "~/.local/**", "effect": "allow" },
+    { "action": "external_directory", "resource": "~/.opencode/**", "effect": "allow" },
+    { "action": "external_directory", "resource": "~/.agent-browser/tmp/**", "effect": "allow" },
+    { "action": "external_directory", "resource": "~/Workspace/**", "effect": "allow" },
+    { "action": "external_directory", "resource": "~/Sandbox/**", "effect": "allow" },
+    { "action": "external_directory", "resource": "~/Screenshots/**", "effect": "allow" },
+    { "action": "external_directory", "resource": "/tmp/**", "effect": "allow" }
+  ],
+  "agents": {
+    "plan": { "color": "#d75f00" },
+    "build": { "color": "#005f87" },
+    "explore": { "system": "Use `rg` to explore." }
   },
   "mcp": {
-    "chrome-devtools": {
-      "type": "local",
-      "enabled": false,
-      "command": [
-        "npx",
-        "-y",
-        "chrome-devtools-mcp@latest",
-        "--autoConnect",
-        "--user-data-dir",
-        "{env:HOME}/Library/Application Support/BraveSoftware/Brave-Browser/"
-      ]
-    },
-    "blender": {
-      "type": "local",
-      "enabled": false,
-      "command": [
-        "uvx",
-        "blender-mcp"
-      ]
+    "servers": {
+      "chrome-devtools": {
+        "type": "local",
+        "disabled": true,
+        "command": [
+          "npx",
+          "-y",
+          "chrome-devtools-mcp@latest",
+          "--autoConnect",
+          "--user-data-dir",
+          "{env:HOME}/Library/Application Support/BraveSoftware/Brave-Browser/"
+        ]
+      },
+      "blender": {
+        "type": "local",
+        "disabled": true,
+        "command": ["uvx", "blender-mcp"]
+      }
     }
   }
 }
