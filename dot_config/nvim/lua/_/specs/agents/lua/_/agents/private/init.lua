@@ -12,11 +12,7 @@ function M.set_agents(list)
 end
 
 function M.get_pane()
-  local result = vim.system(vim.list_extend({ 'tmux-agent', '--find' }, agents), { text = true }):wait()
-  if result.code ~= 0 then
-    return nil
-  end
-  return vim.split(vim.trim(result.stdout), ' ')[1]
+  return (require('_.agents.private.tmux').find(agents))
 end
 
 function M.prompt(opts)
@@ -201,21 +197,15 @@ function M.send(context, text)
     prompt = string.format('%s\n\n%s\n\n%s', context_line, text, footer)
   end
 
-  local result = vim.system(vim.list_extend({ 'tmux-agent' }, agents), { stdin = prompt, text = true }):wait()
-  if result.code ~= 0 then
+  local ok, err = require('_.agents.private.tmux').send(agents, prompt)
+  if not ok then
     local tmpfile = os.tmpname()
     local f = io.open(tmpfile, 'w')
     if f then
       f:write(prompt)
       f:close()
     end
-    vim.api.nvim_err_writeln(
-      string.format(
-        '%s (prompt saved to %s)',
-        vim.trim(result.stderr or '') ~= '' and vim.trim(result.stderr) or 'tmux-agent failed',
-        tmpfile
-      )
-    )
+    vim.api.nvim_err_writeln(string.format('%s (prompt saved to %s)', err, tmpfile))
   end
 end
 
