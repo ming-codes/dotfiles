@@ -1,0 +1,122 @@
+#!/usr/bin/env bash
+#
+# tmux-agent: send a prompt to a CLI agent in a sibling pane of this tmux window.
+#
+# Self-contained. No plugin, no registry file, no helper files.
+#
+# Usage:
+#   tmux-agent <name>...            read the prompt from stdin, send it, submit
+#   tmux-agent --find <name>...     print "<pane-id> <name>", send nothing
+#
+# <name> is a process name, tried in the order given. The first agent found
+# wins, so list your preferred agent first. This is Shannon's `agents` list.
+#
+# Examples:
+#   echo 'explain this error' | tmux-agent opencode claude pi
+#   tmux-agent --find claude
+#   tmux-agent claude <<'EOF'
+#   Context: src/main.lua:10-20
+#   Why does this loop never end?
+#   EOF
+#
+# How it works (the same resolution as Shannon):
+#   1. List the panes of the caller's window: tmux list-panes -t "$TMUX_PANE".
+#      Without -t, tmux lists the window the client is viewing, which changes
+#      when the user switches windows.
+#   2. Skip the caller's own pane. The caller is usually Neovim, and the agent
+#      is somewhere else.
+#   3. For each name, in order: pgrep -x <name>. Do not use pane_current_command.
+#      Agents often show as "node".
+#   4. Walk up from each matching pid (max 10 hops), starting at the pid itself.
+#      If it or an ancestor is a sibling pane's pane_pid, that pane holds the
+#      agent. The pid itself counts, for panes started as `split-window <cmd>`.
+#   5. Send the prompt:
+#        - Load it into a NAMED tmux buffer, so concurrent calls cannot race on
+#          tmux's anonymous buffer stack.
+#        - tmux paste-buffer -d -p -r -b <name> -t <pane>
+#            -p  bracketed paste: newlines stay literal and do not submit
+#            -r  keep real newlines (no LF to CR rewrite)
+#            -d  delete the buffer, so we never hit tmux's buffer limit
+#        - tmux send-keys -t <pane> Enter, outside the paste, to submit.
+#
+# Rules:
+#   - The prompt comes from stdin only. Trailing newlines are removed, so the
+#     submit does not add a blank line.
+#   - Refuse to read from a terminal, so a typo does not hang the shell.
+#   - Exit 1 with a message when no agent is found. Never guess a pane.
+#
+# Testing:
+#   Use a fake agent: link `cat` as ./fakeagent, run it in a sibling pane, send
+#   a prompt, then check `tmux capture-pane -p -t <pane>`. Do not test against a
+#   real agent pane. The text goes in as if you typed it.
+#
+# Known limits:
+#   - Several panes with the same agent: the first pid pgrep returns wins.
+#   - The agent must have bracketed paste on. Claude Code and Shannon's pi do.
+#     Opencode is untested.
+#   - Needs tmux. Outside tmux, it exits with an error.
+
+set -eu
+
+die() { echo "tmux-agent: $*" >&2; exit 1; }
+
+find_only=0
+case "${1:-}" in
+  --find) find_only=1; shift ;;
+  -h | --help | '') sed -n '3,9p' "$0" >&2; exit 64 ;;
+esac
+[ "$#" -gt 0 ] || die "give at least one agent name"
+
+command -v tmux > /dev/null 2>&1 || die "tmux not found"
+
+prompt=""
+if [ "$find_only" -eq 0 ]; then
+  [ ! -t 0 ] || die "the prompt is read from stdin; pipe or redirect it"
+  prompt="$(cat)"
+  [ -n "$prompt" ] || die "empty prompt"
+fi
+
+# "id pid" lines for sibling panes of this window, minus our own.
+if [ -n "${TMUX_PANE:-}" ]; then
+  panes="$(tmux list-panes -t "$TMUX_PANE" -F '#{pane_id} #{pane_pid}' 2> /dev/null)" \
+    || die "not inside tmux"
+  panes="$(printf '%s\n' "$panes" | grep -v "^$TMUX_PANE " || true)"
+else
+  panes="$(tmux list-panes -F '#{pane_id} #{pane_pid}' 2> /dev/null)" || die "not inside tmux"
+fi
+
+# Echo the pane id whose pane_pid is $1 or an ancestor of $1, or fail.
+# $1 itself counts: a pane started as `tmux split-window <cmd>` has no shell.
+pane_of() {
+  local pid="$1" id shell i
+  for ((i = 0; i < 10; i++)); do
+    while read -r id shell; do
+      [ "$shell" = "$pid" ] && { printf '%s\n' "$id"; return 0; }
+    done <<< "$panes"
+    pid=$(ps -p "$pid" -o ppid= 2> /dev/null | tr -d ' ')
+    { [ -z "$pid" ] || [ "$pid" = 1 ]; } && return 1
+  done
+  return 1
+}
+
+pane="" agent=""
+for name in "$@"; do
+  for pid in $(pgrep -x "$name" 2> /dev/null); do
+    if pane="$(pane_of "$pid")"; then
+      agent="$name"
+      break 2
+    fi
+  done
+done
+
+[ -n "$pane" ] || die "no agent ($*) found in a sibling pane of this tmux window"
+
+if [ "$find_only" -eq 1 ]; then
+  printf '%s %s\n' "$pane" "$agent"
+  exit 0
+fi
+
+buffer="tmux-agent-$$-$(date +%s)"
+printf '%s' "$prompt" | tmux load-buffer -b "$buffer" -
+tmux paste-buffer -d -p -r -b "$buffer" -t "$pane"
+tmux send-keys -t "$pane" Enter
