@@ -3,17 +3,17 @@
 --
 return {
   {
-    'wincent/shannon',
+    -- Local fork of wincent/shannon
+    dir = "~/.config/nvim/lua/_/specs/agents",
+    name = "agent",
     event = "VeryLazy",
-    cmd = { "Shannon", "ShannonNextMark", "ShannonPreviousMark", "ShannonClearMarks" },
     keys = {
-      { "<leader>cc", "<cmd>Shannon<cr>",            desc = "Agent Chat", mode = { "n", "v" } },
-      { "[c",         "<cmd>ShannonPreviousMark<cr>" },
-      { "]c",         "<cmd>ShannonNextMark<cr>" },
+      { "<leader>cc", function() require('_.agents').prompt() end,        desc = "Agent Chat", mode = { "n", "v" } },
+      { "[c",         function() require('_.agents').previous_mark() end, desc = "Previous agent mark" },
+      { "]c",         function() require('_.agents').next_mark() end,     desc = "Next agent mark" },
     },
     config = function()
-      require('wincent.shannon').setup({
-        keymaps = false,
+      require('_.agents').setup({
         agents = { 'claude', 'claude-darwin-arm64', 'opencode' },
       })
     end,

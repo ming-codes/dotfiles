@@ -58,6 +58,9 @@ return {
     },
   },
   {
+    "tpope/vim-fugitive",
+  },
+  {
     "pwntester/octo.nvim",
     cmd = "Octo",
     opts = {
