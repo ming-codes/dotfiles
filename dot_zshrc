@@ -30,7 +30,7 @@ autoload -Uz compinit && compinit
 
 source $FZF_CONFIG_HOME/fzf.zsh
 #source $ZSH_COMPLETION_HOME/history-substring-search.zsh
-source $ZSH_COMPLETION_HOME/git-town.zsh
+#source $ZSH_COMPLETION_HOME/git-town.zsh
 #source <(git town completions zsh)
 
 [ -f "${XDG_CONFIG_HOME:-$HOME/.config}"/fzf/fzf.zsh ] && source "${XDG_CONFIG_HOME:-$HOME/.config}"/fzf/fzf.zsh
