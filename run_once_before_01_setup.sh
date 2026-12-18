@@ -5,6 +5,8 @@ mkdir -p ~/Sandbox/
 
 softwareupdate --install-rosetta --agree-to-license
 
+#brew trust --formula fsouza/prettierd/prettierd
+
 #/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)" # Install Homebrew
 
 #curl -fsSL https://opencode.ai/install | bash # Install OpenCode

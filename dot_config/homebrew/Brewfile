@@ -22,8 +22,6 @@ brew "yazi"
 brew "starship"
 brew "lazygit"
 
-brew "font-jetbrains-maple-mono-nf"
-
 # managers
 brew "mise"
 brew "skillshare"
@@ -42,13 +40,16 @@ brew "mermaid-cli" # Need this for diagram.nvim
 
 # Utils
 brew "fsouza/prettierd/prettierd"
-brew "anomalyco/tap/opencode"
+brew "anomalyco/tap/opencode-v2"
+#brew "anomalyco/tap/opencode"
 #brew "atlassian-labs/acli/acli"
 
 brew "httpie"
 brew "bat"
 brew "ast-grep"
 brew "agent-browser"
+
+cask "font-jetbrains-maple-mono-nf"
 
 cask "brave-browser"
 cask "cleanshot"
